@@ -1,0 +1,72 @@
+services:
+    app:
+        build:
+            args:
+                user: ubuntu
+                uid: 1000
+            context: ./
+            dockerfile: Dockerfile
+        image: test-app
+        container_name: app
+        restart: unless-stopped
+        working_dir: /var/www/
+        volumes:
+            - ./:/var/www
+            - ./storage/logs:/var/www/storage/logs
+        networks:
+            - test-task-net
+
+    db:
+        image: mysql
+        container_name: database
+        restart: unless-stopped
+        ports:
+            - '3306:3306'
+        environment:
+            MYSQL_DATABASE: ${DB_DATABASE}
+            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+        volumes:
+            - db_data:/var/lib/mysql
+        networks:
+            - test-task-net
+
+    nginx:
+        image: nginx:alpine
+        container_name: nginx
+        ports:
+            - "81:80"
+            - "443:443"
+        restart: unless-stopped
+        volumes:
+            - ./:/var/www
+            - ./docker-compose/nginx/conf:/etc/nginx/conf.d/
+            - ./docker-compose/nginx/ssl:/etc/nginx/ssl/
+        networks:
+            - test-task-net
+
+    mongo:
+        image: mongo:6.0
+        container_name: mongo
+        restart: unless-stopped
+        ports:
+            - "27017:27017"
+        environment:
+            MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+            MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+            MONGO_INITDB_DATABASE: ${MONGO_DATABASE}
+        volumes:
+            - mongo_data:/data/db
+        networks:
+            - test-task-net
+
+
+volumes:
+    db_data:
+        driver: local
+    mongo_data:
+        driver: local
+
+networks:
+    test-task-net :
+        driver: bridge
+        external: true
